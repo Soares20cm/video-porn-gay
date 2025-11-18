@@ -24,6 +24,8 @@ model User {
   channel       Channel?
   likes         VideoLike[]
   subscriptions Subscription[]
+  comments      Comment[]
+  playlists     Playlist[]
 
   @@map("users")
 }
@@ -59,12 +61,15 @@ model Video {
   viewCount       Int         @default(0) @map("view_count")
   likeCount       Int         @default(0) @map("like_count")
   dislikeCount    Int         @default(0) @map("dislike_count")
+  commentCount    Int         @default(0) @map("comment_count")
   createdAt       DateTime    @default(now()) @map("created_at")
   updatedAt       DateTime    @updatedAt @map("updated_at")
   
-  channel         Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  channel         Channel         @relation(fields: [channelId], references: [id], onDelete: Cascade)
   variants        VideoVariant[]
   likes           VideoLike[]
+  comments        Comment[]
+  playlistVideos  PlaylistVideo[]
 
   @@index([channelId])
   @@index([status])
@@ -122,4 +127,58 @@ model Subscription {
   @@unique([userId, channelId])
   @@index([channelId])
   @@map("subscriptions")
+}
+
+// Video Comments
+model Comment {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  videoId   String   @map("video_id")
+  parentId  String?  @map("parent_id") // For replies
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video     Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+
+  @@index([videoId])
+  @@index([userId])
+  @@index([parentId])
+  @@map("comments")
+}
+
+// Playlists
+model Playlist {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  title       String
+  description String?
+  isPublic    Boolean  @default(true) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videos      PlaylistVideo[]
+
+  @@index([userId])
+  @@map("playlists")
+}
+
+model PlaylistVideo {
+  id         String   @id @default(uuid())
+  playlistId String   @map("playlist_id")
+  videoId    String   @map("video_id")
+  position   Int      @default(0)
+  addedAt    DateTime @default(now()) @map("added_at")
+  
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  video      Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, videoId])
+  @@index([playlistId])
+  @@index([videoId])
+  @@map("playlist_videos")
 }

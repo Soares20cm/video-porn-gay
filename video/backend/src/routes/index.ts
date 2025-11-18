@@ -2,6 +2,7 @@ import { Router } from 'express';
 import authRoutes from './auth.routes';
 import channelRoutes from './channel.routes';
 import videoRoutes from './video.routes';
+import commentRoutes from './comment.routes';
 
 const router = Router();
 
@@ -9,6 +10,7 @@ const router = Router();
 router.use('/auth', authRoutes);
 router.use('/channels', channelRoutes);
 router.use('/videos', videoRoutes);
+router.use('/videos', commentRoutes); // Comment routes are under /videos/:videoId/comments
 
 // Health check for API
 router.get('/', (req, res) => {
@@ -19,6 +21,7 @@ router.get('/', (req, res) => {
       auth: '/api/auth',
       channels: '/api/channels',
       videos: '/api/videos',
+      comments: '/api/videos/:videoId/comments',
       health: '/health',
     },
   });
